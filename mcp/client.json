@@ -1,0 +1,7 @@
+{
+  "client_id": "https://beril-doe.org/mcp/client.json",
+  "client_name": "BERIL Workbench",
+  "redirect_uris": ["https://beril-doe.org/mcp/return.html"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "token_endpoint_auth_method": "none"
+}

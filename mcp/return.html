@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BERIL Workbench sign-in</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #1d2430; background: #fff; }
+  code { display: block; word-break: break-all; padding: 0.75rem; background: #f2f4f7; border-radius: 4px; user-select: all; }
+  @media (prefers-color-scheme: dark) { body { background: #16181d; color: #e4e7ec; } code { background: #242830; } }
+</style>
+</head>
+<body>
+<h1>Returning to BERIL Workbench</h1>
+<p id="status">Sending your sign-in back to the Workbench.</p>
+<div id="paste" hidden>
+  <p>This page cannot send the sign-in back to your Workbench by itself. Copy this whole address and paste it into the sign-in dialog in BERIL Workbench:</p>
+  <code id="address"></code>
+</div>
+<script>
+(function () {
+  // Only these Workbench addresses receive a sign-in; any other one is pasted back by hand.
+  var HUBS = ["hub.berdl.kbase.us", "hub.dev.berdl.kbase.us", "hub.stage.berdl.kbase.us"];
+  function callback(state) {
+    var raw = state.replace(/-/g, "+").replace(/_/g, "/");
+    while (raw.length % 4) raw += "=";
+    var u = new URL(JSON.parse(atob(raw)).w);
+    if (u.username || u.password || u.search || u.hash) return null;
+    var local = u.protocol === "http:" && (u.hostname === "127.0.0.1" || u.hostname === "localhost") &&
+      u.port !== "" && u.pathname === "/";
+    var hub = u.protocol === "https:" && HUBS.indexOf(u.hostname) >= 0 && u.port === "" &&
+      /^\/user\/[^/]+\//.test(u.pathname);
+    if (!local && !hub) return null;
+    return u.origin + u.pathname.replace(/\/+$/, "") + "/api/mcp/oauth/callback";
+  }
+  var target = null;
+  try {
+    var state = new URLSearchParams(location.search).get("state");
+    if (state) target = callback(state);
+  } catch (e) {
+    target = null;
+  }
+  if (target) {
+    location.replace(target + location.search);
+    return;
+  }
+  document.getElementById("status").textContent = "One step left.";
+  document.getElementById("address").textContent = location.href;
+  document.getElementById("paste").hidden = false;
+})();
+</script>
+</body>
+</html>
